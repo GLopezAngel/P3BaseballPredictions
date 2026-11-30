@@ -1,0 +1,7 @@
+.venv/
+data_cache/
+train_set.parquet
+test_set.parquet
+train_set.pkl
+test_set.pkl
+.ipynb_checkpoints/
