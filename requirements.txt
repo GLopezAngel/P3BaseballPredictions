@@ -6,3 +6,5 @@ pyarrow==26.0.1
 pybaseball==2.2.7
 requests==2.34.2
 scikit-learn==1.9.1
+seaborn==0.13.2
+statsmodels==0.15.0
