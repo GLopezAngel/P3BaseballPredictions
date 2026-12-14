@@ -1,7 +1,8 @@
 .venv/
-data_cache/
-train_set.parquet
-test_set.parquet
+.ipynb_checkpoints/
+# The raw Statcast downloads are too big for GitHub (the 2025 file is over the 100 MB limit).
+# The framing notebook re-downloads them with pybaseball if they are missing.
+data_cache/statcast_*.parquet
+data_cache/*.pkl
 train_set.pkl
 test_set.pkl
-.ipynb_checkpoints/

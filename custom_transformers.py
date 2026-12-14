@@ -10,6 +10,8 @@ Two kinds of code live here:
   training data, so it has to be inside the pipeline, where each cross-validation fold fits its own copy.
 """
 
+import os
+
 import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
@@ -40,19 +42,40 @@ def plain_numbers(df):
     return df
 
 
+# The only Statcast columns the pitch-based features need
+PITCH_COLUMNS = ["game_pk", "game_date", "at_bat_number", "pitch_number", "pitcher", "batter", "events",
+                 "description", "type", "estimated_ba_using_speedangle"]
+
+
+def save_trimmed_pitches(season, folder="data_cache"):
+    """
+    Save a small copy of one season's Statcast file with only PITCH_COLUMNS (about 2.5 MB instead of 100 MB).
+
+    The full downloads are too big for GitHub, so the repo keeps these copies instead. Every row is kept;
+    only unused columns are left out, so the features built from them are exactly the same.
+    """
+    pitches = pd.read_parquet(f"{folder}/statcast_{season}.parquet", columns=PITCH_COLUMNS)
+    pitches["game_date"] = pd.to_datetime(pitches["game_date"])
+    path = f"{folder}/pitches_{season}.parquet"
+    pitches.to_parquet(path, index=False)
+    return path
+
+
 def load_pitches(last_day, seasons=(2025, 2026), folder="data_cache"):
     """
     Load every pitch thrown on or before last_day, in the order they were thrown.
 
     Later pitches are filtered out while the file is being read, so asking for the training period
-    never brings the test period into memory.
+    never brings the test period into memory. Reads the trimmed copies (pitches_<season>.parquet),
+    making them from the full Statcast downloads the first time if they are missing.
     """
     last_day = pd.Timestamp(last_day)
-    cols = ["game_pk", "game_date", "at_bat_number", "pitch_number", "pitcher", "batter", "events",
-            "description", "type", "estimated_ba_using_speedangle"]
+    cols = PITCH_COLUMNS
     parts = []
     for season in seasons:
-        path = f"{folder}/statcast_{season}.parquet"
+        path = f"{folder}/pitches_{season}.parquet"
+        if not os.path.exists(path):
+            save_trimmed_pitches(season, folder)
         # Some pandas versions save the date as text, others as a real date
         is_text = "string" in str(pq.read_schema(path).field("game_date").type)
         cutoff = f"{last_day:%Y-%m-%d}" if is_text else last_day
